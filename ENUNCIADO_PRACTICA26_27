@@ -1,0 +1,63 @@
+# Práctica: Migración y Modelado Relacional de una Tienda Online
+
+## Contexto del problema
+
+Una pequeña tienda online ha estado registrando sus primeras ventas en una hoja de cálculo única (`ventas_tienda.csv`). A medida que el negocio crece, este sistema plano empieza a generar problemas graves: datos de clientes duplicados, dificultad para gestionar el catálogo de productos y pérdida de trazabilidad cuando cambian los precios.
+
+Tu objetivo en esta primera fase es **diseñar e implementar la base de datos relacional desde cero utilizando la interfaz web de Supabase** (sin escribir código SQL), normalizando la información para eliminar redundancias y garantizar la integridad de los datos.
+
+---
+
+## Datos de partida (`ventas_tienda.csv`)
+
+Descarga o copia el siguiente registro histórico de ventas:
+
+```csv
+order_ref,order_date,customer_name,customer_email,product_name,category_name,qty,unit_price
+PED-101,2026-11-22 09:15:00,Ana García,ana.garcia@ejemplo.es,Auriculares Bluetooth,Electrónica,1,59.99
+PED-101,2026-11-22 09:15:00,Ana García,ana.garcia@ejemplo.es,Ratón Ergonómico,Electrónica,2,29.50
+PED-102,2026-11-22 10:00:00,Carlos Ruiz,carlos.ruiz@ejemplo.es,Cafetera de Goteo,Hogar y Cocina,1,45.00
+PED-103,2026-11-22 10:20:00,Ana García,ana.garcia@ejemplo.es,Mancuernas 5kg,Deportes,1,34.00
+PED-104,2026-11-22 11:05:00,Carlos Ruiz,carlos.ruiz@ejemplo.es,Auriculares Bluetooth,Electrónica,1,64.99
+```
+
+---
+
+## Requisitos del sistema
+
+Antes de crear las tablas en Supabase, analiza los datos del CSV y ten en cuenta las siguientes reglas de negocio de la tienda:
+
+1. **Catálogo y stock:** Cada producto pertenece a una única categoría. Además de su nombre y precio vigente, la tienda necesita controlar las unidades disponibles en almacén (`stock`) y poder retirar productos descatalogados sin borrar el historial de pedidos antiguos en los que aparecían.
+2. **Clientes:** Los clientes se identifican de forma única por su correo electrónico.
+3. **Pedidos, estados y precios:** 
+   * Un pedido puede incluir uno o varios productos distintos, y un mismo producto puede venderse en múltiples pedidos.
+   * Aunque el fichero histórico solo contiene ventas cerradas, la nueva base de datos debe registrar el **estado** en el que se encuentra cada pedido (`pending`, `shipped`, `completed`, `cancelled`).
+   * El precio de un producto en el catálogo puede actualizarse con el tiempo, pero **las modificaciones de precio futuras nunca deben alterar el importe de los pedidos ya realizados**.
+4. **Auditoría:** Todas las entidades principales deben registrar la fecha y hora en la que fueron creadas.
+
+---
+
+## Tareas a realizar en Supabase
+
+### 1. Análisis y creación del esquema
+* Identifica las tablas necesarias, sus columnas, los tipos de datos adecuados en PostgreSQL (a través del asistente visual de Supabase) y las restricciones estructurales (`Primary Key`, `Foreign Key`, `Unique`, `Not Null`, valores por defecto).
+* Utiliza el **Table Editor** de Supabase para construir las tablas y enlazar sus relaciones.
+
+### 2. Reglas de validación (Integridad de dominio)
+La base de datos debe rechazar automáticamente cualquier intento de insertar datos incoherentes, incluso si alguien los introduce a mano desde el editor. Investiga en la interfaz web de Supabase cómo añadir reglas de validación (*Check Constraints*) para garantizar que:
+
+* El **stock** de un producto nunca pueda ser negativo.
+* La **cantidad** de unidades en una línea de pedido sea siempre mayor que cero.
+* Los **precios** (tanto en catálogo como en pedidos) no admitan valores negativos.
+* El **estado de un pedido** solo acepte valores válidos del ciclo de venta (`pending`, `shipped`, `completed`, `cancelled`).
+
+*(Nota: Una vez configuradas, prueba a insertar un valor inválido —por ejemplo, un stock de `-5`— en el Table Editor para comprobar que Supabase bloquea la operación).*
+
+### 3. Carga de datos
+* Introduce manualmente en tus tablas toda la información contenida en el archivo `ventas_tienda.csv`, asegurando que los datos queden repartidos de forma coherente y sin duplicidades.
+
+### 4. Verificación visual
+* Abre el **Schema Visualizer** de Supabase para comprobar que el diagrama entidad-relación refleje correctamente todas las conexiones entre tus tablas.
+
+---
+
